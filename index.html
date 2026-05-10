@@ -175,7 +175,7 @@ let currentLevel = 0;
 const LEVELS = [
   {
     name: 'Nível 1 — Madeira',
-    birds: ['red', 'red', 'red'],
+    birds: ['red', 'red', 'red', 'red', 'red'],
     build: () => {
       const G = GROUND_TOP, bx = 880;
       createBlock(bx,       G - 60,  22, 120, 'wood');
@@ -195,7 +195,7 @@ const LEVELS = [
   },
   {
     name: 'Nível 2 — Gelo & Pedra',
-    birds: ['red', 'yellow', 'blue'],
+    birds: ['red', 'yellow', 'blue', 'yellow', 'red'],
     build: () => {
       const G = GROUND_TOP, bx = 800;
       createBlock(bx,       G - 60,  22, 120, 'ice');
@@ -215,7 +215,7 @@ const LEVELS = [
   },
   {
     name: 'Nível 3 — Fortaleza com TNT',
-    birds: ['yellow', 'blue', 'red', 'black'],
+    birds: ['yellow', 'blue', 'red', 'black', 'red'],
     build: () => {
       const G = GROUND_TOP, bx = 720;
       createBlock(bx,       G - 90,  28, 180, 'stone');
@@ -233,6 +233,152 @@ const LEVELS = [
       createBlock(bx + 500, G - 90,  60, 14, 'ice');
       createPig(bx + 500,   G - 122);
       createTNT(bx + 470,   G - 22);
+    }
+  },
+  {
+    name: 'Nível 4 — Torre de Gelo',
+    birds: ['yellow', 'yellow', 'yellow', 'yellow', 'red'],
+    build: () => {
+      const G = GROUND_TOP, bx = 950;
+      createBlock(bx,      G - 60,  22, 120, 'ice');
+      createBlock(bx + 80, G - 60,  22, 120, 'ice');
+      createBlock(bx + 40, G - 133, 110, 20, 'ice');
+      createPig(bx + 40,   G - 168);
+      createBlock(bx,      G - 186, 22, 80, 'ice');
+      createBlock(bx + 80, G - 186, 22, 80, 'ice');
+      createBlock(bx + 40, G - 239, 110, 20, 'ice');
+      createPig(bx + 40,   G - 274);
+      createBlock(bx,      G - 292, 22, 80, 'ice');
+      createBlock(bx + 80, G - 292, 22, 80, 'ice');
+      createBlock(bx + 40, G - 345, 110, 20, 'ice');
+      createPig(bx + 40,   G - 380);
+      createPig(bx + 200,  G - 25);
+    }
+  },
+  {
+    name: 'Nível 5 — Três Torres',
+    birds: ['red', 'yellow', 'blue', 'yellow', 'red'],
+    build: () => {
+      const G = GROUND_TOP, bx = 650;
+      createPig(bx, G - 25);
+      createBlock(bx + 150, G - 40, 22, 80, 'wood');
+      createBlock(bx + 210, G - 40, 22, 80, 'wood');
+      createBlock(bx + 180, G - 93, 80, 20, 'wood');
+      createPig(bx + 180, G - 128);
+      createBlock(bx + 330, G - 80, 22, 160, 'ice');
+      createBlock(bx + 390, G - 80, 22, 160, 'ice');
+      createBlock(bx + 360, G - 173, 80, 20, 'ice');
+      createPig(bx + 360, G - 208);
+      createBlock(bx + 510, G - 100, 22, 200, 'stone');
+      createBlock(bx + 570, G - 100, 22, 200, 'stone');
+      createBlock(bx + 540, G - 213, 90, 20, 'stone');
+      createPig(bx + 540, G - 248);
+    }
+  },
+  {
+    name: 'Nível 6 — Fortaleza de Pedra',
+    birds: ['black', 'yellow', 'black', 'red', 'black'],
+    build: () => {
+      const G = GROUND_TOP, bx = 850;
+      createBlock(bx,       G - 100, 30, 200, 'stone');
+      createBlock(bx + 320, G - 100, 30, 200, 'stone');
+      createBlock(bx + 160, G - 213, 370, 20, 'stone');
+      createPig(bx + 80,  G - 25);
+      createPig(bx + 160, G - 25);
+      createPig(bx + 240, G - 25);
+      createPig(bx + 160, G - 248);
+    }
+  },
+  {
+    name: 'Nível 7 — Vila dos Porcos',
+    birds: ['red', 'yellow', 'blue', 'red', 'yellow'],
+    build: () => {
+      const G = GROUND_TOP, bx = 540;
+      createBlock(bx,       G - 30, 20, 60, 'wood');
+      createBlock(bx + 60,  G - 30, 20, 60, 'wood');
+      createBlock(bx + 30,  G - 73, 80, 20, 'wood');
+      createPig(bx + 30,    G - 108);
+      createBlock(bx + 200, G - 50, 22, 100, 'wood');
+      createBlock(bx + 280, G - 50, 22, 100, 'wood');
+      createBlock(bx + 240, G - 113, 100, 20, 'wood');
+      createPig(bx + 240,   G - 148);
+      createBlock(bx + 400, G - 40, 20, 80, 'ice');
+      createBlock(bx + 470, G - 40, 20, 80, 'ice');
+      createBlock(bx + 435, G - 93, 90, 20, 'ice');
+      createPig(bx + 435,   G - 128);
+      createBlock(bx + 580, G - 70, 28, 140, 'stone');
+      createBlock(bx + 650, G - 70, 28, 140, 'stone');
+      createBlock(bx + 615, G - 153, 100, 20, 'stone');
+      createPig(bx + 615,   G - 188);
+      createPig(bx + 130, G - 25);
+      createPig(bx + 350, G - 25);
+    }
+  },
+  {
+    name: 'Nível 8 — Pirâmide',
+    birds: ['red', 'yellow', 'blue', 'red', 'blue'],
+    build: () => {
+      const G = GROUND_TOP, bx = 800;
+      createBlock(bx + 100, G - 30,  350, 60, 'wood');
+      createBlock(bx + 100, G - 93,  220, 60, 'wood');
+      createBlock(bx + 100, G - 156, 120, 60, 'stone');
+      createPig(bx + 100, G - 213);
+      createPig(bx - 100, G - 25);
+      createPig(bx + 310, G - 25);
+      createPig(bx - 30,  G - 85);
+      createPig(bx + 230, G - 85);
+    }
+  },
+  {
+    name: 'Nível 9 — Cadeia de TNT',
+    birds: ['red', 'yellow', 'blue', 'black', 'red'],
+    build: () => {
+      const G = GROUND_TOP, bx = 700;
+      createBlock(bx + 30,  G - 50, 22, 100, 'wood');
+      createBlock(bx + 130, G - 50, 22, 100, 'wood');
+      createBlock(bx + 80,  G - 113, 130, 20, 'wood');
+      createTNT(bx + 80,    G - 140);
+      createPig(bx + 30,    G - 25);
+      createBlock(bx + 230, G - 30, 22, 60, 'wood');
+      createBlock(bx + 290, G - 30, 22, 60, 'wood');
+      createTNT(bx + 260,   G - 80);
+      createPig(bx + 260,   G - 25);
+      createBlock(bx + 380, G - 60, 22, 120, 'wood');
+      createBlock(bx + 460, G - 60, 22, 120, 'wood');
+      createBlock(bx + 420, G - 133, 100, 20, 'wood');
+      createTNT(bx + 420,   G - 162);
+      createPig(bx + 420,   G - 195);
+      createTNT(bx + 540,   G - 22);
+      createBlock(bx + 540, G - 65, 22, 80, 'wood');
+      createBlock(bx + 540, G - 110, 60, 12, 'wood');
+      createPig(bx + 540,   G - 138);
+    }
+  },
+  {
+    name: 'Nível 10 — Bastilha Final',
+    birds: ['yellow', 'blue', 'black', 'red', 'black'],
+    build: () => {
+      const G = GROUND_TOP, bx = 600;
+      createBlock(bx,       G - 110, 32, 220, 'stone');
+      createBlock(bx + 560, G - 110, 32, 220, 'stone');
+      createBlock(bx + 100, G - 70,  28, 140, 'stone');
+      createBlock(bx + 280, G - 70,  28, 140, 'stone');
+      createBlock(bx + 460, G - 70,  28, 140, 'stone');
+      createBlock(bx + 280, G - 232, 580, 20, 'stone');
+      createPig(bx + 50,  G - 25);
+      createPig(bx + 190, G - 25);
+      createPig(bx + 370, G - 25);
+      createPig(bx + 510, G - 25);
+      createTNT(bx + 140, G - 162);
+      createTNT(bx + 420, G - 162);
+      createBlock(bx + 200, G - 270, 22, 60, 'wood');
+      createBlock(bx + 360, G - 270, 22, 60, 'wood');
+      createBlock(bx + 280, G - 313, 180, 16, 'wood');
+      createPig(bx + 240, G - 345);
+      createPig(bx + 320, G - 345);
+      createBlock(bx + 280, G - 340, 22, 60, 'ice');
+      createBlock(bx + 280, G - 383, 60, 14, 'ice');
+      createPig(bx + 280, G - 412);
     }
   }
 ];
