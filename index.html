@@ -57,6 +57,44 @@
     width: 26px; height: 26px; border-radius: 50%;
     border: 2px solid #444;
   }
+  #config {
+    top: 188px; left: 16px;
+    background: rgba(255,255,255,0.82); padding: 10px 12px; border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    pointer-events: auto;
+    font-size: 13px;
+    min-width: 180px;
+  }
+  #config .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+  }
+  #config .title { font-weight: 700; color: #333; font-size: 13px; }
+  #cfgToggle {
+    background: #ddd; color: #333; font-size: 14px; font-weight: 700;
+    padding: 0; margin: 0; line-height: 1;
+    width: 22px; height: 22px;
+    box-shadow: none; border-radius: 4px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #cfgToggle:hover { background: #ccc; }
+  #cfgToggle:active { box-shadow: none; transform: none; }
+  #config.collapsed #configBody { display: none; }
+  #config.collapsed { min-width: 0; padding: 8px 12px; }
+  #config.collapsed .header { margin-bottom: 0; }
+  #config .row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  #config label { color: #444; font-weight: 600; min-width: 70px; }
+  #config input {
+    width: 52px; padding: 3px 6px; font-size: 14px;
+    border: 1px solid #aaa; border-radius: 4px;
+    background: #fff;
+  }
+  #config .hint { font-size: 10px; color: #777; }
+  #config button {
+    font-size: 13px; padding: 6px 14px; margin-top: 6px;
+    background: #FFC107; box-shadow: 0 2px 0 #b38600;
+  }
+  #config button:active { box-shadow: 0 1px 0 #b38600; }
   #msg {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
     text-align: center;
@@ -92,6 +130,19 @@
     <div class="row"><span class="label">Total</span><span id="total">0</span></div>
   </div>
   <div id="queue" class="overlay"><span class="label">Próximos:</span></div>
+  <div id="config" class="overlay">
+    <div class="title">Configurações</div>
+    <div class="row">
+      <label>Pássaros:</label>
+      <input type="number" id="cfgBirds" min="1" max="10" value="5">
+    </div>
+    <div class="row">
+      <label>Porcos:</label>
+      <input type="number" id="cfgPigs" min="0" max="15" value="0">
+      <span class="hint">0=padrão</span>
+    </div>
+    <button onclick="applyConfig()">Aplicar e reiniciar</button>
+  </div>
   <div id="title" class="overlay">ANGRY BIRDS</div>
   <div id="level" class="overlay">Nível 1</div>
   <div id="ability" class="overlay"></div>
@@ -171,6 +222,22 @@ let gameOver = false;
 let won = false;
 let damageEnabled = false;
 let currentLevel = 0;
+
+const cfg = { birds: 5, pigs: 0 };
+const BIRD_POOL = ['red', 'yellow', 'blue', 'black'];
+
+document.getElementById('cfgBirds').addEventListener('input', e => {
+  const v = parseInt(e.target.value);
+  cfg.birds = (isNaN(v) || v < 1) ? 1 : Math.min(10, v);
+});
+document.getElementById('cfgPigs').addEventListener('input', e => {
+  const v = parseInt(e.target.value);
+  cfg.pigs = (isNaN(v) || v < 0) ? 0 : Math.min(15, v);
+});
+
+function applyConfig() {
+  loadLevel(currentLevel);
+}
 
 const LEVELS = [
   {
@@ -379,6 +446,191 @@ const LEVELS = [
       createBlock(bx + 280, G - 340, 22, 60, 'ice');
       createBlock(bx + 280, G - 383, 60, 14, 'ice');
       createPig(bx + 280, G - 412);
+    }
+  },
+  {
+    name: 'Nível 11 — Castelo do Rei',
+    birds: ['red', 'yellow', 'blue', 'red', 'black'],
+    build: () => {
+      const G = GROUND_TOP, bx = 800;
+      createBlock(bx,       G - 90, 28, 180, 'stone');
+      createBlock(bx + 300, G - 90, 28, 180, 'stone');
+      createBlock(bx + 150, G - 193, 330, 20, 'stone');
+      createPig(bx + 80,  G - 25);
+      createPig(bx + 220, G - 25);
+      createPig(bx + 150, G - 25);
+      createPig(bx + 80,  G - 228);
+      createPig(bx + 220, G - 228);
+      createPig(bx + 150, G - 228);
+    }
+  },
+  {
+    name: 'Nível 12 — Ponte Suspensa',
+    birds: ['yellow', 'blue', 'red', 'red', 'black'],
+    build: () => {
+      const G = GROUND_TOP, bx = 500;
+      createTNT(bx + 100, G - 22);
+      createTNT(bx + 250, G - 22);
+      createTNT(bx + 400, G - 22);
+      createTNT(bx + 550, G - 22);
+      createBlock(bx + 325, G - 52, 550, 16, 'wood');
+      createPig(bx + 100, G - 85);
+      createPig(bx + 250, G - 85);
+      createPig(bx + 400, G - 85);
+      createPig(bx + 550, G - 85);
+      createPig(bx + 325, G - 25);
+    }
+  },
+  {
+    name: 'Nível 13 — Catedral',
+    birds: ['yellow', 'yellow', 'blue', 'red', 'red'],
+    build: () => {
+      const G = GROUND_TOP, bx = 950;
+      createBlock(bx,      G - 70, 22, 140, 'wood');
+      createBlock(bx + 90, G - 70, 22, 140, 'wood');
+      createBlock(bx + 45, G - 153, 130, 20, 'wood');
+      createPig(bx + 45, G - 188);
+      createBlock(bx,      G - 206, 22, 80, 'wood');
+      createBlock(bx + 90, G - 206, 22, 80, 'wood');
+      createBlock(bx + 45, G - 259, 130, 20, 'wood');
+      createPig(bx + 45, G - 294);
+      createBlock(bx,      G - 312, 22, 80, 'wood');
+      createBlock(bx + 90, G - 312, 22, 80, 'wood');
+      createBlock(bx + 45, G - 365, 130, 20, 'wood');
+      createPig(bx + 45, G - 400);
+      createPig(bx + 200, G - 25);
+    }
+  },
+  {
+    name: 'Nível 14 — Buraco',
+    birds: ['yellow', 'blue', 'black', 'red', 'red'],
+    build: () => {
+      const G = GROUND_TOP, bx = 700;
+      createBlock(bx,       G - 100, 30, 200, 'stone');
+      createBlock(bx + 370, G - 100, 30, 200, 'stone');
+      createPig(bx + 80,  G - 25);
+      createPig(bx + 150, G - 25);
+      createPig(bx + 220, G - 25);
+      createPig(bx + 290, G - 25);
+      createBlock(bx + 185, G - 213, 400, 20, 'wood');
+      createPig(bx + 185, G - 248);
+    }
+  },
+  {
+    name: 'Nível 15 — Iceberg',
+    birds: ['red', 'yellow', 'blue', 'red', 'yellow'],
+    build: () => {
+      const G = GROUND_TOP, bx = 800;
+      createBlock(bx,       G - 80, 22, 160, 'ice');
+      createBlock(bx + 350, G - 80, 22, 160, 'ice');
+      createBlock(bx + 175, G - 173, 380, 20, 'ice');
+      createPig(bx + 60,  G - 208);
+      createPig(bx + 175, G - 208);
+      createPig(bx + 290, G - 208);
+      createBlock(bx + 90,  G - 226, 22, 80, 'ice');
+      createBlock(bx + 260, G - 226, 22, 80, 'ice');
+      createBlock(bx + 175, G - 279, 220, 20, 'ice');
+      createPig(bx + 130, G - 314);
+      createPig(bx + 220, G - 314);
+      createBlock(bx + 175, G - 317, 22, 50, 'ice');
+      createPig(bx + 175, G - 367);
+    }
+  },
+  {
+    name: 'Nível 16 — Templo de Pedra',
+    birds: ['black', 'black', 'yellow', 'black', 'red'],
+    build: () => {
+      const G = GROUND_TOP, bx = 850;
+      createBlock(bx,       G - 100, 30, 200, 'stone');
+      createBlock(bx + 200, G - 100, 30, 200, 'stone');
+      createBlock(bx + 400, G - 100, 30, 200, 'stone');
+      createBlock(bx + 200, G - 213, 430, 20, 'stone');
+      createPig(bx + 100, G - 25);
+      createPig(bx + 300, G - 25);
+      createPig(bx + 60,  G - 248);
+      createPig(bx + 200, G - 248);
+      createPig(bx + 340, G - 248);
+    }
+  },
+  {
+    name: 'Nível 17 — Muralhas em Zig-Zag',
+    birds: ['yellow', 'blue', 'red', 'red', 'blue'],
+    build: () => {
+      const G = GROUND_TOP, bx = 600;
+      createBlock(bx,       G - 50, 22, 100, 'wood');
+      createBlock(bx + 100, G - 80, 22, 160, 'wood');
+      createBlock(bx + 200, G - 50, 22, 100, 'wood');
+      createBlock(bx + 300, G - 80, 22, 160, 'wood');
+      createBlock(bx + 400, G - 50, 22, 100, 'wood');
+      createBlock(bx + 500, G - 80, 22, 160, 'wood');
+      createPig(bx + 50,  G - 25);
+      createPig(bx + 150, G - 25);
+      createPig(bx + 250, G - 25);
+      createPig(bx + 350, G - 25);
+      createPig(bx + 450, G - 25);
+      createPig(bx + 550, G - 25);
+    }
+  },
+  {
+    name: 'Nível 18 — Inferno de TNT',
+    birds: ['yellow', 'red', 'blue', 'blue', 'red'],
+    build: () => {
+      const G = GROUND_TOP, bx = 550;
+      createTNT(bx,        G - 22);
+      createTNT(bx + 140,  G - 22);
+      createTNT(bx + 280,  G - 22);
+      createTNT(bx + 420,  G - 22);
+      createTNT(bx + 560,  G - 22);
+      createPig(bx + 70,  G - 25);
+      createPig(bx + 210, G - 25);
+      createPig(bx + 350, G - 25);
+      createPig(bx + 490, G - 25);
+      createBlock(bx + 50,  G - 80, 22, 160, 'wood');
+      createBlock(bx + 250, G - 80, 22, 160, 'wood');
+      createBlock(bx + 150, G - 173, 220, 20, 'wood');
+      createPig(bx + 150, G - 208);
+    }
+  },
+  {
+    name: 'Nível 19 — Muralha Final',
+    birds: ['black', 'yellow', 'black', 'blue', 'red'],
+    build: () => {
+      const G = GROUND_TOP, bx = 700;
+      createBlock(bx,      G - 130, 50, 260, 'stone');
+      createBlock(bx + 60, G - 130, 50, 260, 'stone');
+      createBlock(bx + 30, G - 273, 130, 20, 'stone');
+      createPig(bx + 30, G - 308);
+      createPig(bx + 180, G - 25);
+      createPig(bx + 260, G - 25);
+      createPig(bx + 340, G - 25);
+      createPig(bx + 420, G - 25);
+      createPig(bx + 500, G - 25);
+    }
+  },
+  {
+    name: 'Nível 20 — Apocalipse',
+    birds: ['yellow', 'blue', 'black', 'red', 'black'],
+    build: () => {
+      const G = GROUND_TOP, bx = 500;
+      createBlock(bx,       G - 110, 30, 220, 'stone');
+      createBlock(bx + 600, G - 110, 30, 220, 'stone');
+      createPig(bx + 80,  G - 25);
+      createPig(bx + 180, G - 25);
+      createTNT(bx + 300, G - 22);
+      createPig(bx + 420, G - 25);
+      createPig(bx + 520, G - 25);
+      createBlock(bx + 300, G - 233, 630, 20, 'stone');
+      createBlock(bx + 80,  G - 276, 22, 60, 'wood');
+      createBlock(bx + 200, G - 276, 22, 60, 'wood');
+      createBlock(bx + 140, G - 317, 140, 16, 'wood');
+      createPig(bx + 100, G - 350);
+      createPig(bx + 180, G - 350);
+      createBlock(bx + 400, G - 276, 22, 60, 'wood');
+      createBlock(bx + 520, G - 276, 22, 60, 'wood');
+      createBlock(bx + 460, G - 317, 140, 16, 'wood');
+      createPig(bx + 420, G - 350);
+      createPig(bx + 500, G - 350);
+      createTNT(bx + 300, G - 265);
     }
   }
 ];
@@ -781,7 +1033,28 @@ function loadLevel(idx) {
   stoppedFrames = 0; damageEnabled = false; score = 0;
   currentLevel = idx;
   LEVELS[idx].build();
+
+  if (cfg.pigs > 0) {
+    while (pigs.length > cfg.pigs) {
+      const i = Math.floor(Math.random() * pigs.length);
+      try { World.remove(world, pigs[i]); } catch(_){}
+      pigs.splice(i, 1);
+    }
+    while (pigs.length < cfg.pigs) {
+      const x = 350 + Math.random() * 850;
+      createPig(x, GROUND_TOP - 25);
+    }
+  }
+
   birdQueue = LEVELS[idx].birds.slice();
+  if (birdQueue.length > cfg.birds) {
+    birdQueue = birdQueue.slice(0, cfg.birds);
+  } else {
+    while (birdQueue.length < cfg.birds) {
+      birdQueue.push(BIRD_POOL[Math.floor(Math.random() * BIRD_POOL.length)]);
+    }
+  }
+
   spawnNextBird();
   updateHUD(); updateQueue();
   document.getElementById('msg').style.display = 'none';
