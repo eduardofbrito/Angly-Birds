@@ -131,17 +131,22 @@
   </div>
   <div id="queue" class="overlay"><span class="label">Próximos:</span></div>
   <div id="config" class="overlay">
-    <div class="title">Configurações</div>
-    <div class="row">
-      <label>Pássaros:</label>
-      <input type="number" id="cfgBirds" min="1" max="10" value="5">
+    <div class="header">
+      <span class="title">Configurações</span>
+      <button id="cfgToggle" onclick="toggleConfig()" title="Minimizar">−</button>
     </div>
-    <div class="row">
-      <label>Porcos:</label>
-      <input type="number" id="cfgPigs" min="0" max="15" value="0">
-      <span class="hint">0=padrão</span>
+    <div id="configBody">
+      <div class="row">
+        <label>Pássaros:</label>
+        <input type="number" id="cfgBirds" min="1" max="10" value="5">
+      </div>
+      <div class="row">
+        <label>Porcos:</label>
+        <input type="number" id="cfgPigs" min="0" max="15" value="0">
+        <span class="hint">0=padrão</span>
+      </div>
+      <button onclick="applyConfig()">Aplicar e reiniciar</button>
     </div>
-    <button onclick="applyConfig()">Aplicar e reiniciar</button>
   </div>
   <div id="title" class="overlay">ANGRY BIRDS</div>
   <div id="level" class="overlay">Nível 1</div>
@@ -237,6 +242,15 @@ document.getElementById('cfgPigs').addEventListener('input', e => {
 
 function applyConfig() {
   loadLevel(currentLevel);
+}
+
+function toggleConfig() {
+  const el = document.getElementById('config');
+  const btn = document.getElementById('cfgToggle');
+  el.classList.toggle('collapsed');
+  const collapsed = el.classList.contains('collapsed');
+  btn.textContent = collapsed ? '+' : '−';
+  btn.title = collapsed ? 'Maximizar' : 'Minimizar';
 }
 
 const LEVELS = [
