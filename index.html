@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Angry Birds</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #1a1a1a; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; }
+  #wrap { position: relative; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  canvas {
+    background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 60%, #C8E6A0 95%);
+    box-shadow: 0 0 40px rgba(0,0,0,0.4);
+    border-radius: 6px;
+    touch-action: none; cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+  .overlay { position: absolute; user-select: none; pointer-events: none; }
+  #hud {
+    top: 16px; left: 16px;
+    font-size: 18px; font-weight: 600; color: #1a1a1a;
+    background: rgba(255,255,255,0.78); padding: 10px 14px; border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    min-width: 180px;
+  }
+  #hud .row { margin: 3px 0; display: flex; justify-content: space-between; }
+  #hud .label { font-weight: 500; color: #555; }
+  #title {
+    top: 14px; right: 24px;
+    font-size: 30px; font-weight: 900; color: #D7263D;
+    text-shadow: 3px 3px 0 #fff, 5px 5px 0 rgba(0,0,0,0.2);
+    letter-spacing: 1px;
+  }
+  #level {
+    top: 56px; right: 24px;
+    font-size: 16px; font-weight: 700; color: #333;
+    text-align: right;
+    background: rgba(255,255,255,0.7); padding: 4px 10px; border-radius: 6px;
+  }
+  #ability {
+    bottom: 60px; left: 50%; transform: translateX(-50%);
+    font-size: 16px; color: #fff; font-weight: 600;
+    background: rgba(0,0,0,0.65); padding: 8px 18px; border-radius: 20px;
+    display: none;
+  }
+  #help {
+    bottom: 16px; left: 16px;
+    font-size: 13px; color: #333;
+    background: rgba(255,255,255,0.7); padding: 6px 10px; border-radius: 8px;
+    max-width: 340px;
+  }
+  #queue {
+    top: 130px; left: 16px;
+    background: rgba(255,255,255,0.55); padding: 6px 8px; border-radius: 8px;
+    display: flex; gap: 6px; align-items: center;
+  }
+  #queue .label { font-size: 12px; color: #444; margin-right: 4px; font-weight: 600; }
+  #queue .b {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid #444;
+  }
+  #msg {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    text-align: center;
+    background: rgba(0,0,0,0.82); padding: 32px 52px; border-radius: 16px;
+    color: #fff; display: none;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    min-width: 340px;
+  }
+  #msgText { font-size: 48px; font-weight: 900; margin-bottom: 6px; letter-spacing: 2px; }
+  #msgScore { font-size: 18px; color: #ffd633; margin-bottom: 12px; }
+  #stars { font-size: 54px; margin: 6px 0 14px; letter-spacing: 8px; height: 60px; }
+  #msgButtons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  button {
+    font-size: 17px; padding: 10px 20px;
+    border: none; border-radius: 8px; cursor: pointer;
+    background: #FFC107; color: #222; font-weight: 700;
+    box-shadow: 0 4px 0 #b38600;
+    transition: transform 0.05s;
+  }
+  button:hover { background: #FFD54F; }
+  button:active { transform: translateY(2px); box-shadow: 0 2px 0 #b38600; }
+  button.secondary { background: #ccc; box-shadow: 0 4px 0 #888; }
+  button.secondary:hover { background: #ddd; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div id="hud" class="overlay">
+    <div class="row"><span class="label">Pássaros</span><span id="birds">0</span></div>
+    <div class="row"><span class="label">Porcos</span><span id="pigs">0</span></div>
+    <div class="row"><span class="label">Pontos</span><span id="score">0</span></div>
+    <div class="row"><span class="label">Total</span><span id="total">0</span></div>
+  </div>
+  <div id="queue" class="overlay"><span class="label">Próximos:</span></div>
+  <div id="title" class="overlay">ANGRY BIRDS</div>
+  <div id="level" class="overlay">Nível 1</div>
+  <div id="ability" class="overlay"></div>
+  <div id="help" class="overlay">Arraste o pássaro pra trás e solte. Clique no ar pra usar habilidade especial.</div>
+  <div id="msg">
+    <div id="msgText"></div>
+    <div id="stars"></div>
+    <div id="msgScore"></div>
+    <div id="msgButtons">
+      <button id="btnNext" onclick="nextLevel()">Próximo nível</button>
+      <button id="btnRetry" class="secondary" onclick="restartLevel()">Tentar de novo</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script>
+const { Engine, Render, Runner, World, Bodies, Body, Composite, Events } = Matter;
+
+const W = 1280, H = 720;
+const canvas = document.getElementById('c');
+canvas.width = W; canvas.height = H;
+
+const engine = Engine.create();
+engine.gravity.y = 1.2;
+const world = engine.world;
+
+const render = Render.create({
+  canvas, engine,
+  options: { width: W, height: H, wireframes: false, background: 'transparent', pixelRatio: window.devicePixelRatio || 1 }
+});
+Render.run(render);
+Runner.run(Runner.create(), engine);
+
+const GROUND_H = 60;
+const GROUND_TOP = H - GROUND_H;
+
+World.add(world, Bodies.rectangle(W/2, H - GROUND_H/2, W*2, GROUND_H, {
+  isStatic: true, friction: 0.85, render: { fillStyle: '#5D8C2E' }
+}));
+World.add(world, [
+  Bodies.rectangle(-20, H/2, 40, H*2, { isStatic: true, render: { visible: false } }),
+  Bodies.rectangle(W+20, H/2, 40, H*2, { isStatic: true, render: { visible: false } })
+]);
+
+const slingX = 200;
+const slingY = GROUND_TOP - 170;
+World.add(world, Bodies.rectangle(slingX, GROUND_TOP - 70, 26, 140, {
+  isStatic: true, render: { fillStyle: '#6B3410' }
+}));
+
+const BIRD_TYPES = {
+  red:    { color: '#D7263D', stroke: '#7a0010', radius: 22, density: 0.009, ability: null,    hint: '' },
+  yellow: { color: '#FFC107', stroke: '#7a5500', radius: 22, density: 0.010, ability: 'boost', hint: 'Clique no ar: turbo!' },
+  blue:   { color: '#42A5F5', stroke: '#0d47a1', radius: 18, density: 0.006, ability: 'split', hint: 'Clique no ar: triplica!' },
+  black:  { color: '#222',    stroke: '#000',    radius: 24, density: 0.014, ability: 'bomb',  hint: 'Clique no ar: explode!' }
+};
+
+const MATERIALS = {
+  wood:  { density: 0.004,  hp: 60,  color: '#B07A4B', stroke: '#5C3B1E' },
+  ice:   { density: 0.0025, hp: 22,  color: '#A8DADC', stroke: '#457B9D' },
+  stone: { density: 0.013,  hp: 220, color: '#8C8C8C', stroke: '#3E3E3E' }
+};
+
+let bird = null;
+let extras = [];
+let birdQueue = [];
+let pigs = [];
+let blocks = [];
+let particles = [];
+let score = 0;
+let totalScore = 0;
+let launched = false;
+let dragging = false;
+let stoppedFrames = 0;
+let gameOver = false;
+let won = false;
+let damageEnabled = false;
+let currentLevel = 0;
+
+const LEVELS = [
+  {
+    name: 'Nível 1 — Madeira',
+    birds: ['red', 'red', 'red'],
+    build: () => {
+      const G = GROUND_TOP, bx = 880;
+      createBlock(bx,       G - 60,  22, 120, 'wood');
+      createBlock(bx + 120, G - 60,  22, 120, 'wood');
+      createBlock(bx + 60,  G - 133, 154, 20, 'wood');
+      createPig(bx + 60,    G - 168);
+      createBlock(bx + 22,  G - 186, 22, 80, 'wood');
+      createBlock(bx + 98,  G - 186, 22, 80, 'wood');
+      createBlock(bx + 60,  G - 239, 100, 20, 'wood');
+      createPig(bx + 60,    G - 274);
+      createBlock(bx + 240, G - 60,  22, 120, 'wood');
+      createBlock(bx + 330, G - 60,  22, 120, 'wood');
+      createBlock(bx + 285, G - 133, 110, 20, 'wood');
+      createPig(bx + 285,   G - 168);
+      createPig(bx + 380,   G - 22);
+    }
+  },
+  {
+    name: 'Nível 2 — Gelo & Pedra',
+    birds: ['red', 'yellow', 'blue'],
+    build: () => {
+      const G = GROUND_TOP, bx = 800;
+      createBlock(bx,       G - 60,  22, 120, 'ice');
+      createBlock(bx + 100, G - 60,  22, 120, 'ice');
+      createBlock(bx + 50,  G - 133, 130, 20, 'ice');
+      createPig(bx + 50,    G - 168);
+      createBlock(bx + 200, G - 75,  28, 150, 'stone');
+      createBlock(bx + 290, G - 75,  28, 150, 'stone');
+      createBlock(bx + 245, G - 163, 120, 20, 'stone');
+      createPig(bx + 245,   G - 198);
+      createBlock(bx + 220, G - 220, 22, 80, 'wood');
+      createBlock(bx + 270, G - 220, 22, 80, 'wood');
+      createBlock(bx + 245, G - 273, 80, 20, 'wood');
+      createPig(bx + 245,   G - 308);
+      createPig(bx + 400,   G - 22);
+    }
+  },
+  {
+    name: 'Nível 3 — Fortaleza com TNT',
+    birds: ['yellow', 'blue', 'red', 'black'],
+    build: () => {
+      const G = GROUND_TOP, bx = 720;
+      createBlock(bx,       G - 90,  28, 180, 'stone');
+      createBlock(bx + 420, G - 90,  28, 180, 'stone');
+      createBlock(bx + 210, G - 188, 440, 16, 'wood');
+      createTNT(bx + 130,   G - 215);
+      createPig(bx + 210,   G - 220);
+      createTNT(bx + 290,   G - 215);
+      createBlock(bx + 170, G - 246, 22, 90, 'wood');
+      createBlock(bx + 250, G - 246, 22, 90, 'wood');
+      createBlock(bx + 210, G - 300, 120, 16, 'wood');
+      createPig(bx + 210,   G - 335);
+      createBlock(bx + 480, G - 40,  22, 80, 'ice');
+      createBlock(bx + 520, G - 40,  22, 80, 'ice');
+      createBlock(bx + 500, G - 90,  60, 14, 'ice');
+      createPig(bx + 500,   G - 122);
+      createTNT(bx + 470,   G - 22);
+    }
+  }
+];
+
+function createBird(type = 'red', x = slingX, y = slingY, isExtra = false) {
+  const cfg = BIRD_TYPES[type];
+  const b = Bodies.circle(x, y, cfg.radius, {
+    density: cfg.density,
+    restitution: 0.45, friction: 0.5, frictionAir: 0.004,
+    render: { fillStyle: cfg.color, strokeStyle: cfg.stroke, lineWidth: 2 },
+    label: 'bird'
+  });
+  b.birdType = type;
+  b.abilityUsed = false;
+  if (!isExtra) {
+    Body.setStatic(b, true);
+    bird = b;
+    launched = false;
+    stoppedFrames = 0;
+  }
+  World.add(world, b);
+  return b;
+}
+
+function createPig(x, y) {
+  const p = Bodies.circle(x, y, 22, {
+    density: 0.003, restitution: 0.3, friction: 0.5,
+    render: { fillStyle: '#8BC34A', strokeStyle: '#33691E', lineWidth: 2 },
+    label: 'pig'
+  });
+  p.hp = 22; p.maxHp = 22;
+  pigs.push(p);
+  World.add(world, p);
+}
+
+function createBlock(x, y, w, h, mat = 'wood') {
+  const m = MATERIALS[mat];
+  const b = Bodies.rectangle(x, y, w, h, {
+    density: m.density, friction: 0.7, restitution: 0.05,
+    render: { fillStyle: m.color, strokeStyle: m.stroke, lineWidth: 2 },
+    label: 'block'
+  });
+  b.hp = m.hp; b.maxHp = m.hp; b.material = mat;
+  blocks.push(b);
+  World.add(world, b);
+}
+
+function createTNT(x, y) {
+  const t = Bodies.rectangle(x, y, 38, 38, {
+    density: 0.005, friction: 0.7, restitution: 0.05,
+    render: { fillStyle: '#E53935', strokeStyle: '#7a0010', lineWidth: 2 },
+    label: 'tnt'
+  });
+  t.hp = 12; t.maxHp = 12;
+  blocks.push(t);
+  World.add(world, t);
+}
+
+function spawnParticles(x, y, color, count = 8, speed = 6) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = speed * (0.4 + Math.random() * 0.8);
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s - 2,
+      life: 40 + Math.random() * 15,
+      maxLife: 55,
+      color,
+      size: 3 + Math.random() * 3
+    });
+  }
+}
+
+Events.on(engine, 'collisionStart', e => {
+  e.pairs.forEach(pair => {
+    handleHit(pair.bodyA, pair.bodyB);
+    handleHit(pair.bodyB, pair.bodyA);
+  });
+});
+
+function handleHit(target, hitter) {
+  if (!damageEnabled || target.alive === false) return;
+  const dvx = target.velocity.x - hitter.velocity.x;
+  const dvy = target.velocity.y - hitter.velocity.y;
+  const relSpeed = Math.hypot(dvx, dvy);
+  if (relSpeed < 2.8) return;
+
+  if (target.label === 'pig') {
+    let dmg = relSpeed * 2.5;
+    if (hitter.label === 'bird') dmg *= 5;
+    applyPigDamage(target, dmg);
+  } else if (target.label === 'block') {
+    if (relSpeed < 4.5) return;
+    if (hitter.label === 'block' && relSpeed < 8) return;
+    const mult = hitter.label === 'bird' ? 3 : 1;
+    const resist = target.material === 'stone' ? 0.5 : (target.material === 'ice' ? 1.6 : 1);
+    applyBlockDamage(target, relSpeed * 2 * mult * resist);
+  } else if (target.label === 'tnt') {
+    if (relSpeed < 4) return;
+    triggerTNT(target);
+  }
+}
+
+function applyPigDamage(p, dmg) {
+  if (p.alive === false) return;
+  p.hp -= dmg;
+  if (p.hp <= 0) {
+    p.alive = false;
+    score += 1000;
+    spawnParticles(p.position.x, p.position.y, '#8BC34A', 14);
+    spawnParticles(p.position.x, p.position.y, '#33691E', 8);
+    setTimeout(() => {
+      World.remove(world, p);
+      pigs = pigs.filter(x => x !== p);
+      updateHUD();
+      checkWin();
+    }, 30);
+  }
+}
+
+function applyBlockDamage(b, dmg) {
+  if (b.alive === false) return;
+  b.hp -= dmg;
+  if (b.hp <= 0) {
+    b.alive = false;
+    score += 50;
+    const col = MATERIALS[b.material].color;
+    spawnParticles(b.position.x, b.position.y, col, 10);
+    setTimeout(() => {
+      World.remove(world, b);
+      blocks = blocks.filter(x => x !== b);
+      updateHUD();
+    }, 30);
+  }
+}
+
+function triggerTNT(t) {
+  if (t.alive === false) return;
+  t.alive = false;
+  score += 100;
+  setTimeout(() => {
+    const x = t.position.x, y = t.position.y;
+    World.remove(world, t);
+    blocks = blocks.filter(x => x !== t);
+    explode(x, y, 130, 100);
+    updateHUD();
+  }, 80);
+}
+
+function explode(x, y, radius, damage) {
+  spawnParticles(x, y, '#FFEB3B', 26, 9);
+  spawnParticles(x, y, '#FF5722', 18, 7);
+  spawnParticles(x, y, '#212121', 12, 5);
+  const bodies = Composite.allBodies(world);
+  for (const b of bodies) {
+    if (b.isStatic) continue;
+    const dx = b.position.x - x;
+    const dy = b.position.y - y;
+    const d = Math.hypot(dx, dy);
+    if (d > radius || d < 0.1) continue;
+    const falloff = (radius - d) / radius;
+    Body.applyForce(b, b.position, {
+      x: (dx / d) * falloff * 0.6 * b.mass,
+      y: (dy / d) * falloff * 0.6 * b.mass - 0.08 * b.mass
+    });
+    if (b.label === 'pig') applyPigDamage(b, damage * falloff);
+    else if (b.label === 'block') applyBlockDamage(b, damage * falloff * 1.5);
+    else if (b.label === 'tnt' && b.alive !== false) triggerTNT(b);
+  }
+}
+
+function getMousePos(e) {
+  const r = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * (W / r.width),
+    y: (e.clientY - r.top) * (H / r.height)
+  };
+}
+
+canvas.addEventListener('mousedown', e => {
+  if (gameOver) return;
+  if (bird && launched && !bird.abilityUsed && BIRD_TYPES[bird.birdType].ability) {
+    triggerAbility(bird);
+    return;
+  }
+  if (!bird || launched) return;
+  const m = getMousePos(e);
+  const dx = m.x - bird.position.x;
+  const dy = m.y - bird.position.y;
+  if (dx*dx + dy*dy < 60*60) dragging = true;
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (!dragging || !bird) return;
+  const m = getMousePos(e);
+  let dx = m.x - slingX, dy = m.y - slingY;
+  const d = Math.hypot(dx, dy);
+  const maxD = 170;
+  if (d > maxD) { dx = dx/d * maxD; dy = dy/d * maxD; }
+  let nx = slingX + dx, ny = slingY + dy;
+  if (nx > slingX + 60) nx = slingX + 60;
+  if (ny > GROUND_TOP - 30) ny = GROUND_TOP - 30;
+  Body.setPosition(bird, { x: nx, y: ny });
+});
+
+function release() {
+  if (!dragging || !bird) return;
+  dragging = false;
+  const dx = slingX - bird.position.x;
+  const dy = slingY - bird.position.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 30) {
+    Body.setPosition(bird, { x: slingX, y: slingY });
+    return;
+  }
+  Body.setStatic(bird, false);
+  Body.setVelocity(bird, { x: dx * 0.28, y: dy * 0.28 });
+  launched = true;
+  showAbilityHint();
+}
+canvas.addEventListener('mouseup', release);
+canvas.addEventListener('mouseleave', release);
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  if (t) canvas.dispatchEvent(new MouseEvent('mousedown', { clientX: t.clientX, clientY: t.clientY }));
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  if (t) canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: t.clientX, clientY: t.clientY }));
+}, { passive: false });
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  canvas.dispatchEvent(new MouseEvent('mouseup', {}));
+}, { passive: false });
+
+function triggerAbility(b) {
+  b.abilityUsed = true;
+  hideAbilityHint();
+  const ability = BIRD_TYPES[b.birdType].ability;
+  if (ability === 'boost') {
+    const v = b.velocity;
+    Body.setVelocity(b, { x: v.x * 2.0, y: v.y * 2.0 });
+    spawnParticles(b.position.x, b.position.y, '#FFC107', 14, 4);
+  } else if (ability === 'split') {
+    const sp = Math.hypot(b.velocity.x, b.velocity.y);
+    const ang = Math.atan2(b.velocity.y, b.velocity.x);
+    for (const da of [-0.30, 0.30]) {
+      const nb = createBird('blue', b.position.x, b.position.y, true);
+      nb.abilityUsed = true;
+      Body.setVelocity(nb, { x: Math.cos(ang + da) * sp, y: Math.sin(ang + da) * sp });
+      extras.push(nb);
+    }
+  } else if (ability === 'bomb') {
+    spawnParticles(b.position.x, b.position.y, '#FF9800', 6, 3);
+    setTimeout(() => {
+      const bodies = Composite.allBodies(world);
+      if (bodies.includes(b)) {
+        const x = b.position.x, y = b.position.y;
+        World.remove(world, b);
+        if (bird === b) bird = null;
+        extras = extras.filter(x => x !== b);
+        explode(x, y, 150, 120);
+      }
+    }, 450);
+  }
+}
+
+Events.on(engine, 'afterUpdate', () => {
+  particles = particles.filter(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.35;
+    p.life--;
+    if (p.y > GROUND_TOP) { p.vy *= -0.4; p.vx *= 0.7; p.y = GROUND_TOP; }
+    return p.life > 0;
+  });
+
+  if (damageEnabled && !gameOver) {
+    for (let i = pigs.length - 1; i >= 0; i--) {
+      const p = pigs[i];
+      if (!p.position) continue;
+      if (p.position.y > H + 60 || p.position.x < -60 || p.position.x > W + 60) {
+        p.alive = false;
+        score += 500;
+        World.remove(world, p);
+        pigs.splice(i, 1);
+        updateHUD();
+        checkWin();
+      }
+    }
+  }
+
+  if (!launched || gameOver) return;
+  const flock = [bird, ...extras].filter(b => b && b.position);
+  if (flock.length === 0) { consumeBird(); return; }
+  let allDone = true;
+  for (const b of flock) {
+    const off = b.position.x < -120 || b.position.x > W + 120 || b.position.y > H + 120;
+    const v = Math.hypot(b.velocity.x, b.velocity.y);
+    if (!off && v >= 0.5) { allDone = false; break; }
+  }
+  if (allDone) {
+    stoppedFrames++;
+    if (stoppedFrames > 90) consumeBird();
+  } else {
+    stoppedFrames = 0;
+  }
+});
+
+function consumeBird() {
+  if (bird) { try { World.remove(world, bird); } catch(_){} bird = null; }
+  for (const e of extras) { try { World.remove(world, e); } catch(_){} }
+  extras = [];
+  launched = false;
+  stoppedFrames = 0;
+  hideAbilityHint();
+  if (pigs.length === 0) return endLevel(true);
+  if (birdQueue.length === 0) return endLevel(false);
+  setTimeout(spawnNextBird, 400);
+}
+
+function spawnNextBird() {
+  if (gameOver || bird || birdQueue.length === 0) return;
+  const t = birdQueue.shift();
+  createBird(t);
+  updateHUD(); updateQueue();
+}
+
+function checkWin() {
+  if (pigs.length === 0 && !gameOver) {
+    score += (birdQueue.length + (bird && !launched ? 1 : 0)) * 500;
+    setTimeout(() => endLevel(true), 700);
+  }
+}
+
+function endLevel(victory) {
+  if (gameOver) return;
+  gameOver = true;
+  won = victory;
+  const remaining = birdQueue.length + (bird && !launched ? 1 : 0);
+  const stars = victory ? Math.max(1, Math.min(3, remaining + 1)) : 0;
+  document.getElementById('msgText').textContent = victory ? 'VITÓRIA!' : 'GAME OVER';
+  document.getElementById('msgText').style.color = victory ? '#4caf50' : '#D7263D';
+  document.getElementById('stars').innerHTML = victory ? renderStars(stars) : '';
+  document.getElementById('msgScore').textContent = 'Pontos: ' + score;
+  const isLast = currentLevel >= LEVELS.length - 1;
+  document.getElementById('btnNext').style.display = victory && !isLast ? 'inline-block' : 'none';
+  document.getElementById('btnRetry').textContent = victory && isLast ? 'Recomeçar tudo' : 'Tentar de novo';
+  document.getElementById('msg').style.display = 'block';
+}
+
+function renderStars(n) {
+  let s = '';
+  for (let i = 0; i < 3; i++) {
+    s += '<span style="color:' + (i < n ? '#FFD633' : '#444') + '">★</span>';
+  }
+  return s;
+}
+
+function updateHUD() {
+  document.getElementById('birds').textContent = (bird ? 1 : 0) + birdQueue.length;
+  document.getElementById('pigs').textContent = pigs.length;
+  document.getElementById('score').textContent = score;
+  document.getElementById('total').textContent = totalScore + score;
+  document.getElementById('level').textContent = LEVELS[currentLevel].name;
+}
+
+function updateQueue() {
+  const el = document.getElementById('queue');
+  el.innerHTML = '<span class="label">Próximos:</span>';
+  for (const t of birdQueue) {
+    const d = document.createElement('div');
+    d.className = 'b';
+    d.style.background = BIRD_TYPES[t].color;
+    d.style.borderColor = BIRD_TYPES[t].stroke;
+    el.appendChild(d);
+  }
+}
+
+function showAbilityHint() {
+  if (!bird) return;
+  const hint = BIRD_TYPES[bird.birdType].hint;
+  const el = document.getElementById('ability');
+  if (hint) { el.textContent = hint; el.style.display = 'block'; }
+  else el.style.display = 'none';
+}
+function hideAbilityHint() {
+  document.getElementById('ability').style.display = 'none';
+}
+
+function loadLevel(idx) {
+  for (const p of pigs) { try { World.remove(world, p); } catch(_){} }
+  for (const b of blocks) { try { World.remove(world, b); } catch(_){} }
+  if (bird) { try { World.remove(world, bird); } catch(_){} }
+  for (const e of extras) { try { World.remove(world, e); } catch(_){} }
+  pigs = []; blocks = []; extras = []; particles = [];
+  bird = null; launched = false; dragging = false; gameOver = false; won = false;
+  stoppedFrames = 0; damageEnabled = false; score = 0;
+  currentLevel = idx;
+  LEVELS[idx].build();
+  birdQueue = LEVELS[idx].birds.slice();
+  spawnNextBird();
+  updateHUD(); updateQueue();
+  document.getElementById('msg').style.display = 'none';
+  hideAbilityHint();
+  setTimeout(() => { damageEnabled = true; }, 800);
+}
+
+function nextLevel() {
+  if (won) totalScore += score;
+  if (currentLevel < LEVELS.length - 1) loadLevel(currentLevel + 1);
+  else loadLevel(0);
+}
+
+function restartLevel() {
+  if (won && currentLevel >= LEVELS.length - 1) {
+    totalScore = 0;
+    loadLevel(0);
+  } else {
+    loadLevel(currentLevel);
+  }
+}
+
+const clouds = [
+  { x: 150, y: 90, r: 30 },
+  { x: 500, y: 60, r: 26 },
+  { x: 900, y: 100, r: 34 },
+  { x: 1150, y: 70, r: 24 }
+];
+
+Events.on(render, 'afterRender', () => {
+  const ctx = render.context;
+  drawClouds(ctx);
+
+  if (bird && !launched) {
+    ctx.strokeStyle = '#2a1505';
+    ctx.lineCap = 'round'; ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(slingX - 11, slingY - 4);
+    ctx.lineTo(bird.position.x - 10, bird.position.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(slingX + 11, slingY - 4);
+    ctx.lineTo(bird.position.x + 10, bird.position.y);
+    ctx.stroke();
+  }
+
+  if (dragging && bird) drawTrajectory(ctx);
+
+  const bodies = Composite.allBodies(world);
+  for (const b of bodies) {
+    if (b.label === 'bird') drawBirdFace(ctx, b);
+    else if (b.label === 'pig' && b.alive !== false) drawPigFace(ctx, b);
+    else if (b.label === 'tnt' && b.alive !== false) drawTNT(ctx, b);
+    else if (b.label === 'block' && b.alive !== false && b.hp < b.maxHp * 0.5) drawCracks(ctx, b);
+  }
+
+  drawParticles(ctx);
+
+  ctx.fillStyle = '#33691E';
+  ctx.fillRect(0, GROUND_TOP - 4, W, 4);
+});
+
+function drawClouds(ctx) {
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const c of clouds) {
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI*2);
+    ctx.arc(c.x + c.r*0.8, c.y + 4, c.r*0.85, 0, Math.PI*2);
+    ctx.arc(c.x - c.r*0.8, c.y + 4, c.r*0.8, 0, Math.PI*2);
+    ctx.arc(c.x + c.r*0.3, c.y - c.r*0.5, c.r*0.7, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function drawTrajectory(ctx) {
+  const dx = slingX - bird.position.x;
+  const dy = slingY - bird.position.y;
+  let px = bird.position.x, py = bird.position.y;
+  let vx = dx * 0.28, vy = dy * 0.28;
+  const g = engine.gravity.y * engine.gravity.scale * 1000;
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  for (let i = 0; i < 60; i++) {
+    px += vx; py += vy; vy += g;
+    if (i % 2 === 0 && py < GROUND_TOP) {
+      ctx.beginPath();
+      ctx.arc(px, py, 3, 0, Math.PI*2);
+      ctx.fill();
+    }
+    if (py > GROUND_TOP || px > W) break;
+  }
+}
+
+function drawBirdFace(ctx, b) {
+  const t = b.birdType || 'red';
+  const r = BIRD_TYPES[t].radius;
+  ctx.save();
+  ctx.translate(b.position.x, b.position.y);
+  ctx.rotate(b.angle);
+  const ex = r * 0.32, ey = -r * 0.32;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(ex, ey, r * 0.3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(ex + r*0.08, ey, r * 0.14, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#FFB300';
+  ctx.beginPath();
+  ctx.moveTo(r*0.65, 0); ctx.lineTo(r*1.1, -r*0.18); ctx.lineTo(r*1.1, r*0.22); ctx.closePath(); ctx.fill();
+
+  if (t === 'yellow') {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(-r*0.85, -r*0.45); ctx.lineTo(-r*1.0, 0); ctx.lineTo(-r*0.55, -r*0.18); ctx.closePath();
+    ctx.fill();
+  } else if (t === 'blue') {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(-r*0.3, -r*0.35, r*0.18, 0, Math.PI*2); ctx.fill();
+  } else if (t === 'black') {
+    ctx.strokeStyle = '#FF9800';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -r*1.0); ctx.quadraticCurveTo(r*0.3, -r*1.3, r*0.5, -r*1.15); ctx.stroke();
+    ctx.fillStyle = '#FFEB3B';
+    ctx.beginPath(); ctx.arc(r*0.5, -r*1.15, 2.5, 0, Math.PI*2); ctx.fill();
+  } else {
+    ctx.strokeStyle = '#7a0010';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-r*0.7, -r*0.5); ctx.quadraticCurveTo(-r*0.3, -r*0.85, r*0.15, -r*0.65);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPigFace(ctx, p) {
+  ctx.save();
+  ctx.translate(p.position.x, p.position.y);
+  ctx.rotate(p.angle);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(-6, -5, 4.5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(7, -5, 4.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(-5, -5, 2.2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(8, -5, 2.2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#558B2F';
+  ctx.beginPath(); ctx.ellipse(0, 6, 8, 6, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#1B5E20';
+  ctx.beginPath(); ctx.arc(-3, 6, 1.2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(3, 6, 1.2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#7CB342';
+  ctx.beginPath(); ctx.moveTo(-14, -14); ctx.lineTo(-10, -20); ctx.lineTo(-7, -14); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(7, -14); ctx.lineTo(10, -20); ctx.lineTo(14, -14); ctx.closePath(); ctx.fill();
+  if (p.hp < p.maxHp * 0.5) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-15, -12); ctx.lineTo(-6, -7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -2); ctx.lineTo(16, 4); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTNT(ctx, t) {
+  ctx.save();
+  ctx.translate(t.position.x, t.position.y);
+  ctx.rotate(t.angle);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 13px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('TNT', 0, 0);
+  ctx.strokeStyle = '#FF9800';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -19); ctx.quadraticCurveTo(6, -26, 12, -23); ctx.stroke();
+  ctx.fillStyle = '#FFEB3B';
+  ctx.beginPath(); ctx.arc(12, -23, 2.5, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function drawCracks(ctx, b) {
+  ctx.save();
+  ctx.translate(b.position.x, b.position.y);
+  ctx.rotate(b.angle);
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+  ctx.lineWidth = 1.5;
+  const w = b.bounds.max.x - b.bounds.min.x;
+  const h = b.bounds.max.y - b.bounds.min.y;
+  const r = Math.min(w, h) * 0.4;
+  ctx.beginPath();
+  ctx.moveTo(-r, -r*0.3); ctx.lineTo(-r*0.2, 0); ctx.lineTo(r*0.3, -r*0.5); ctx.lineTo(r, r*0.2);
+  ctx.moveTo(-r*0.3, r*0.4); ctx.lineTo(r*0.4, r*0.5);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawParticles(ctx) {
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size/2, p.y - p.size/2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function resize() {
+  const scale = Math.min(window.innerWidth / W, window.innerHeight / H) * 0.96;
+  canvas.style.width = (W * scale) + 'px';
+  canvas.style.height = (H * scale) + 'px';
+}
+window.addEventListener('resize', resize);
+resize();
+
+loadLevel(0);
+</script>
+</body>
+</html>
